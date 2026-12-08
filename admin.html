@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Card Sender · Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--line:#e6e5e0;--ink:#1a1a18;--mute:#76756f;--acc:#1a1a18;--acc-t:#fff;--danger:#b42318;--ok:#2f9e5b;--off:#c9c8c2}
+@media(prefers-color-scheme:dark){:root{--bg:#121211;--card:#1b1b19;--line:#2c2c29;--ink:#ecebe6;--mute:#8d8c85;--acc:#ecebe6;--acc-t:#121211;--danger:#f0705f;--ok:#4cc27d;--off:#46453f}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:48px 20px 96px}
+header{margin-bottom:28px}
+header small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+h1{font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0}
+h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--mute);margin:32px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.nm{font-weight:550}
+.st{font-size:13px;color:var(--mute);min-width:3.6em}
+.ct{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.empty{padding:20px 16px;color:var(--mute)}
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:22px;border-radius:11px;background:var(--off);position:relative;margin:0;cursor:pointer;transition:background .15s}
+input.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+input.sw:checked{background:var(--ok)}
+input.sw:checked::after{transform:translateX(14px)}
+.bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.sec p{margin:0 0 12px;font-size:13px;color:var(--mute)}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;outline:0;min-width:0}
+input[type=text]:focus,select:focus{border-color:var(--ink)}
+input[type=text]{width:100%;max-width:190px}
+#un{width:84px}
+button{font:inherit;font-weight:550;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover{border-color:var(--mute)}
+button:active{transform:translateY(1px)}
+button.p{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
+button.d{color:var(--danger)}
+button.d:hover{border-color:var(--danger)}
+.ctx{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ctx label{font-size:13px;color:var(--mute)}
+.ctx select{font-weight:550}
+.ctx button{margin-left:auto}
+#m{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 40px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#m.on{opacity:1;transform:translate(-50%,0)}
+</style></head>
+<body><main>
+<header><small>Card Sender</small><h1>Admin</h1></header>
+
+<h2>Groups</h2>
+<div class="card"><div id="g"><div class="empty">Loading…</div></div>
+<div class="bar"><input type="text" id="n" maxlength="24" placeholder="new-group" autocomplete="off" spellcheck="false"><button class="p" id="a">Add group</button></div></div>
+
+<h2>Manage</h2>
+<div class="card">
+<div class="ctx"><label for="sg">Group</label><select id="sg"></select><button id="rf">Refresh counts</button></div>
+<div class="sec"><h3>Delete everything in the group</h3><p>Permanent. Export cards first if they are needed.</p>
+<div class="f"><button class="d" id="dc">All cards</button><button class="d" id="db">All boxes</button><button class="d" id="dx">Cards and boxes</button></div></div>
+<div class="sec"><h3>One student</h3><p>Matches rows the student sent or received. Leave blank to include everyone when exporting.</p>
+<div class="f"><input type="text" id="un" maxlength="2" inputmode="numeric" placeholder="No." autocomplete="off"><button class="d" id="ub">Delete boxes</button><button class="d" id="uc">Delete cards</button><button class="d" id="ux">Delete both</button></div></div>
+<div class="sec"><h3>Export cards</h3><p>One zip of PNG files for the group, or for the student number above.</p>
+<div class="f"><select id="sc"><option value="1">600 × 400</option><option value="2">1200 × 800</option></select><button class="p" id="ex">Export PNG zip</button></div></div>
+<div class="sec"><h3>Remove group from list</h3><p>Removes the list entry only. Boxes and cards stay in the database.</p>
+<div class="f"><button class="d" id="rg">Remove group</button></div></div>
+</div>
+</main>
+<div id="m" role="status" aria-live="polite"></div>
+<script>
+var SB='https://oezgufzlzpqnlbksiyya.supabase.co/rest/v1/',KEY='sb_publishable_q_VZ7QTFFyAG3iN48SBJ-w_F-IugPwx';
+var $=function(i){return document.getElementById(i)};
+var MT=0;function msg(t){var m=$('m');m.textContent=t;m.className=t?'on':'';clearTimeout(MT);if(t&&!/^(fetching|rendering)/.test(t))MT=setTimeout(function(){m.className=''},6000)}
+function H(p){var h={apikey:KEY,'Content-Type':'application/json'};if(p)h.Prefer=p;return h}
+function enc(s){return encodeURIComponent(s)}
+function q(u,m,b,p){return fetch(SB+u,{method:m||'GET',headers:H(p||(m?'return=minimal':'')),body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw r.status;return m&&m!='DELETE'?0:r.json().catch(function(){return[]})})}
+function cnt(t,g){return fetch(SB+t+'?grp=eq.'+enc(g)+'&select=id&limit=1',{headers:H('count=exact')}).then(function(r){var c=r.headers.get('content-range');return c?c.split('/')[1]:'?'}).catch(function(){return'?'})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function load(){var keep=$('sg').value;
+ q('groups?select=name,enabled&order=name').then(function(r){
+  var h='',o='';
+  r.forEach(function(x){h+='<label class="row"><input type="checkbox" class="sw" data-n="'+esc(x.name)+'"'+(x.enabled?' checked':'')+'><span class="nm">'+esc(x.name)+'</span><span class="st">'+(x.enabled?'Open':'Closed')+'</span><span class="ct" data-c="'+esc(x.name)+'"></span></label>';o+='<option>'+esc(x.name)+'</option>'});
+  $('g').innerHTML=h||'<div class="empty">No groups yet</div>';$('sg').innerHTML=o;if(keep)$('sg').value=keep;
+  [].forEach.call(document.querySelectorAll('input[data-n]'),function(c){c.onchange=function(){
+   q('groups?name=eq.'+enc(c.dataset.n),'PATCH',{enabled:c.checked}).then(function(){c.parentNode.querySelector('.st').textContent=c.checked?'Open':'Closed';msg(c.dataset.n+(c.checked?' opened':' closed'))}).catch(function(e){msg('error '+e);load()})}});
+  r.forEach(function(x){Promise.all([cnt('boxes',x.name),cnt('cards',x.name)]).then(function(n){
+   var s=document.querySelector('span[data-c="'+x.name.replace(/"/g,'')+'"]');if(s)s.textContent=n[0]+' boxes · '+n[1]+' cards'})})
+ }).catch(function(e){msg('error '+e)})}
+$('rf').onclick=load;
+$('a').onclick=function(){var n=$('n').value.toLowerCase();
+ if(!/^[a-z0-9_-]{1,24}$/.test(n)){msg('a-z 0-9 - _ only, max 24');return}
+ q('groups','POST',{name:n,enabled:false}).then(function(){$('n').value='';load();msg(n+' added (closed)')}).catch(function(e){msg('error '+e)})};
+$('rg').onclick=function(){var g=$('sg').value;if(!g||!confirm('remove group '+g+' from the list?'))return;
+ q('groups?name=eq.'+enc(g),'DELETE').then(function(){load();msg(g+' removed')}).catch(function(e){msg('error '+e)})};
+
+function user(){var v=$('un').value.trim();if(v==='')return null;if(!/^\d{1,2}$/.test(v)){msg('student no.: 0-99');return false}return +v}
+function del(tables,u){var g=$('sg').value;if(!g)return;
+ var what=tables.join(' + ')+(u===null?' (whole group)':' of student '+u);
+ if(!confirm('DELETE '+what+' in group '+g+' ?\nThis cannot be undone.'))return;
+ Promise.all(tables.map(function(t){
+  var p=t+'?grp=eq.'+enc(g)+(u===null?'':'&or=(from_user.eq.'+u+',to_user.eq.'+u+')')+'&select=id';
+  return q(p,'DELETE',null,'return=representation').then(function(r){return t+' '+r.length})
+ })).then(function(r){msg('deleted: '+r.join(', '));load()}).catch(function(e){msg('error '+e)})}
+$('dc').onclick=function(){del(['cards'],null)};
+$('db').onclick=function(){del(['boxes'],null)};
+$('dx').onclick=function(){del(['cards','boxes'],null)};
+function ud(t){return function(){var u=user();if(u===false)return;if(u===null){msg('enter a student no.');return}del(t,u)}}
+$('ub').onclick=ud(['boxes']);$('uc').onclick=ud(['cards']);$('ux').onclick=ud(['cards','boxes']);
+
+/* ---- png export ---- */
+var COL=['#fff2a0','#f5d90a','#c9a000','#a9dc6c','#3fae49','#1b6b34','#8fd0f0','#2f7de1','#1a3a8a','#c9b2ee','#8a56d6','#4b2a8a','#f7c5d8','#ee6fa4','#b02a6b','#f08a1c','#d62d2d','#7a4a26','#ffffff','#8c8c8c','#1c1c1c','url(#gold)','url(#silver)','#e7b0aa','#8f1d1d','#f7d1a6'];
+function tex(r,g,b){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');x.fillStyle='rgb('+r+','+g+','+b+')';x.fillRect(0,0,128,128);
+ var d=x.getImageData(0,0,128,128),i,n;for(i=0;i<d.data.length;i+=4){n=(Math.random()-.5)*8;d.data[i]+=n;d.data[i+1]+=n;d.data[i+2]+=n}x.putImageData(d,0,0);
+ for(i=0;i<460;i++){var py=Math.random()*128,px=Math.random()*128,L=14+Math.random()*70,sl=(Math.random()-.5)*.05,v=(Math.random()-.5)*44;
+  x.strokeStyle='rgba('+((r+v)|0)+','+((g+v)|0)+','+((b+v)|0)+','+(.12+Math.random()*.22)+')';x.lineWidth=.5+Math.random()*.7;
+  [-128,0,128].forEach(function(dx){[-128,0,128].forEach(function(dy){x.beginPath();x.moveTo(px+dx,py+dy);x.lineTo(px+dx+L,py+dy+L*sl);x.stroke()})})}
+ return c.toDataURL()}
+var DEFS=null;
+function defs(){if(!DEFS){var tg=tex(222,192,96),ts=tex(206,206,210);
+ DEFS='<defs><pattern id="gold" patternUnits="userSpaceOnUse" width="128" height="128"><image href="'+tg+'" width="128" height="128"/></pattern><pattern id="silver" patternUnits="userSpaceOnUse" width="128" height="128"><image href="'+ts+'" width="128" height="128"/></pattern></defs>'}return DEFS}
+var STAR=[0,1,2,3,4,5,6,7,8,9].map(function(i){var a=(-90+i*36)*Math.PI/180,r=i%2?22:52;return(Math.cos(a)*r).toFixed(1)+','+(Math.sin(a)*r).toFixed(1)}).join(' ');
+function cres(w){w=Math.min(1,Math.max(.04,w));var c=80*w,ty=c/2,tx=Math.sqrt(2500-ty*ty);return'M'+(-tx).toFixed(2)+' '+ty+'A50 50 0 1 1 '+tx.toFixed(2)+' '+ty+'A50 50 0 0 0 '+(-tx).toFixed(2)+' '+ty+'Z'}
+var GS=[function(a){return'<circle r="50"'+a+'/>'},function(a){return'<polygon points="0,-52 52,42 -52,42"'+a+'/>'},function(a){return'<rect x="-45" y="-45" width="90" height="90"'+a+'/>'},function(a){return'<rect x="-65" y="-38" width="130" height="76"'+a+'/>'},function(a){return'<polygon points="'+STAR+'"'+a+'/>'},function(a){return'<path d="M0 46C-70 0 -40-48 -18-44C-6-42 0-32 0-24C0-32 6-42 18-44C40-48 70 0 0 46Z"'+a+'/>'},function(a){return'<ellipse rx="60" ry="34"'+a+'/>'},function(a){return'<polygon points="0,-56 40,0 0,56 -40,0"'+a+'/>'},function(a,sx){return'<path transform="rotate(-90)" d="'+cres(.5*(sx||1))+'"'+a+'/>'}];
+function xe(t){return t.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function inst(s){var t=s.t==8?1:(s.sx||1);
+ return'<g transform="translate('+s.x+' '+s.y+') rotate('+s.r+') scale('+(s.s*t)+' '+(s.s*(s.sy||1))+') skewX('+(s.k||0)+')">'+
+ (s.tx!=null?'<text y="15" font-family="sans-serif" font-size="46" font-weight="700" text-anchor="middle" fill="'+(COL[s.c]||'#1c1c1c')+'">'+xe(s.tx)+'</text>':GS[s.t](' fill="'+COL[s.c]+'"',s.t==8?s.sx:s.sy))+'</g>'}
+function cardSVG(a){var g=null;a.forEach(function(s){if(s.t<0&&!g)g=s});
+ return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">'+defs()+'<rect width="600" height="400" fill="'+(g?COL[g.c]:'#fffdf6')+'"/><svg width="600" height="400" style="overflow:hidden">'+a.filter(function(s){return s.t>=0}).map(inst).join('')+'</svg></svg>'}
+function png(shapes,k){return new Promise(function(res,rej){var im=new Image();
+ im.onload=function(){var c=document.createElement('canvas');c.width=600*k;c.height=400*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  c.toBlob(function(b){b.arrayBuffer().then(function(a){res(new Uint8Array(a))})},'image/png')};
+ im.onerror=function(){rej('render')};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cardSVG(shapes))})}
+function crc32(b){var t=crc32.t,c,i;if(!t){t=crc32.t=[];for(var n=0;n<256;n++){c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}var r=-1;for(i=0;i<b.length;i++)r=(r>>>8)^t[(r^b[i])&255];return(r^-1)>>>0}
+function zip(files){var parts=[],cd=[],off=0,te=new TextEncoder();
+ files.forEach(function(f){var nm=te.encode(f.name),crc=crc32(f.data),L=new DataView(new ArrayBuffer(30)),C=new DataView(new ArrayBuffer(46));
+  L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);L.setUint16(10,0,true);L.setUint16(12,33,true);L.setUint32(14,crc,true);L.setUint32(18,f.data.length,true);L.setUint32(22,f.data.length,true);L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+  C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);C.setUint16(12,0,true);C.setUint16(14,33,true);C.setUint32(16,crc,true);C.setUint32(20,f.data.length,true);C.setUint32(24,f.data.length,true);C.setUint16(28,nm.length,true);C.setUint32(42,off,true);
+  parts.push(new Uint8Array(L.buffer),nm,f.data);cd.push(new Uint8Array(C.buffer),nm);off+=30+nm.length+f.data.length});
+ var cs=0;cd.forEach(function(x){cs+=x.length});var E=new DataView(new ArrayBuffer(22));
+ E.setUint32(0,0x06054b50,true);E.setUint16(8,files.length,true);E.setUint16(10,files.length,true);E.setUint32(12,cs,true);E.setUint32(16,off,true);
+ return new Blob(parts.concat(cd,[new Uint8Array(E.buffer)]),{type:'application/zip'})}
+function p2(n){return(n<10?'0':'')+n}
+$('ex').onclick=function(){var g=$('sg').value,u=user();if(!g||u===false)return;var k=+$('sc').value;
+ var p='cards?grp=eq.'+enc(g)+(u===null?'':'&or=(from_user.eq.'+u+',to_user.eq.'+u+')')+'&select=id,from_user,to_user,shapes&order=created_at';
+ msg('fetching...');q(p).then(function(rows){
+  if(!rows.length){msg('no cards');return}
+  var files=[],i=0;
+  (function next(){if(i>=rows.length){var b=zip(files),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=g+'_cards.zip';document.body.appendChild(a);a.click();a.remove();msg('exported '+files.length+' cards');return}
+   var r=rows[i];msg('rendering '+(i+1)+' / '+rows.length);
+   png(r.shapes||[],k).then(function(d){files.push({name:g+'_from'+p2(r.from_user)+'_to'+p2(r.to_user)+'_'+String(r.id).slice(0,8)+'.png',data:d});i++;next()}).catch(function(){i++;next()})})()
+ }).catch(function(e){msg('error '+e)})};
+load();
+</script>
+</body></html>
