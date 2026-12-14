@@ -500,6 +500,8 @@ ruby rt{font-size:.3em;line-height:1;font-weight:400}
 .vl{position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(246,242,232,.8);backdrop-filter:saturate(.4);-webkit-backdrop-filter:saturate(.4);animation:vlin .5s}
 @keyframes vlin{from{opacity:0}}
 .vl.off,.sent .vl{opacity:0;transition:opacity .8s}
+/* no long-press menu (Chromebook 'save image' etc.), no image drag or text selection except in inputs */
+*{-webkit-touch-callout:none}svg,img,button{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}button{touch-action:manipulation}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="mbg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#a42b23"/><stop offset=".3" stop-color="#c8372d"/><stop offset=".5" stop-color="#d2402f"/><stop offset=".75" stop-color="#c8372d"/><stop offset="1" stop-color="#a02820"/></linearGradient><linearGradient id="shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient><linearGradient id="cbf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b47a"/><stop offset="1" stop-color="#b78d54"/></linearGradient></defs></svg>
 <div id="app"></div>
@@ -579,6 +581,7 @@ const mkH=(host,init)=>{host.classList.add('hp');host.innerHTML='<div class="hpi
 sc.scrollLeft=init*W();up();sc.addEventListener('scroll',up);sc.addEventListener('wheel',e=>{if(e.deltaY){sc.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});sc.onclick=e=>{const i=[...sc.children].indexOf(e.target.closest('.hpi>div'));if(i>=0)sc.scrollTo({left:i*W(),behavior:'smooth'})};host.v=()=>Math.round(sc.scrollLeft/W());return host};
 $('#sp').onclick=()=>{if(!GOK)return;snd('start.wav');try{document.documentElement.requestFullscreen()}catch(e){}$('#sp').remove();login()};
 /* Group gate: table groups(name,enabled). The group must exist with enabled=true, otherwise a plain closed screen replaces the splash. Toggled from admin.html. The splash stays hidden and inert until the check passes; an open game re-checks on every loop tick and reloads (to the closed screen) if the group has been closed. */
+addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});addEventListener('dragstart',e=>e.preventDefault());
 const gate=()=>api('groups?name=eq.'+GROUP+'&select=enabled').then(r=>{if(!(r[0]&&r[0].enabled))throw 0});
 let GOK=0;$('#sp').style.visibility='hidden';
 gate().then(()=>{GOK=1;const sp=$('#sp');if(sp)sp.style.visibility=''}).catch(e=>{const sp=$('#sp');if(sp)sp.remove();$('#app').innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:700 6vh sans-serif;text-align:center">'+(e===0?'いまは　つかえません':'つながりません')+'</div>'});
