@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Soup or Salad · Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--line:#e6e5e0;--ink:#1a1a18;--mute:#76756f;--acc:#1a1a18;--acc-t:#fff;--danger:#b42318;--ok:#2f9e5b;--off:#c9c8c2}
+@media(prefers-color-scheme:dark){:root{--bg:#121211;--card:#1b1b19;--line:#2c2c29;--ink:#ecebe6;--mute:#8d8c85;--acc:#ecebe6;--acc-t:#121211;--danger:#f0705f;--ok:#4cc27d;--off:#46453f}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;padding:48px 20px 96px}
+header{margin-bottom:28px}
+header small{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+h1{font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0}
+h2{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--mute);margin:32px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.nm{font-weight:550}
+.st{font-size:13px;color:var(--mute);min-width:3.6em}
+.ct{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.note{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.empty{padding:20px 16px;color:var(--mute)}
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:22px;border-radius:11px;background:var(--off);position:relative;margin:0;cursor:pointer;transition:background .15s}
+input.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+input.sw:checked{background:var(--ok)}
+input.sw:checked::after{transform:translateX(14px)}
+.bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,var(--card))}
+.sec{padding:16px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.sec p{margin:0 0 12px;font-size:13px;color:var(--mute)}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;outline:0;min-width:0}
+input[type=text]:focus,select:focus{border-color:var(--ink)}
+input[type=text]{width:100%;max-width:190px}
+#un{width:84px}
+button{font:inherit;font-weight:550;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;transition:background .12s,border-color .12s}
+button:hover{border-color:var(--mute)}
+button:active{transform:translateY(1px)}
+button.p{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
+button.d{color:var(--danger)}
+button.d:hover{border-color:var(--danger)}
+.ctx{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ctx label{font-size:13px;color:var(--mute)}
+.ctx select{font-weight:550}
+.ctx button{margin-left:auto}
+#m{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 40px);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#m.on{opacity:1;transform:translate(-50%,0)}
+</style></head>
+<body><main>
+<header><small>Soup or Salad</small><h1>Admin</h1></header>
+
+<h2>Groups</h2>
+<p class="note">Shared with Card Sender: adding, opening, closing or removing a group here changes it in both apps.</p>
+<div class="card"><div id="g"><div class="empty">Loading…</div></div>
+<div class="bar"><input type="text" id="n" maxlength="24" placeholder="new-group" autocomplete="off" spellcheck="false"><button class="p" id="a">Add group</button></div></div>
+
+<h2>Manage</h2>
+<div class="card">
+<div class="ctx"><label for="sg">Group</label><select id="sg"></select><button id="rf">Refresh counts</button></div>
+<div class="sec"><h3>Delete all waiting dishes</h3><p>Permanent. Dishes already received are stored on each student's device and are not affected.</p>
+<div class="f"><button class="d" id="dc">All dishes</button></div></div>
+<div class="sec"><h3>One student</h3><p>Waiting dishes the student sent or is due to receive.</p>
+<div class="f"><input type="text" id="un" maxlength="2" inputmode="numeric" placeholder="No." autocomplete="off"><button class="d" id="ud">Delete dishes</button></div></div>
+<div class="sec"><h3>Remove group from list</h3><p>Removes the list entry in both apps. Dishes, boxes and cards stay in the database.</p>
+<div class="f"><button class="d" id="rg">Remove group</button></div></div>
+</div>
+</main>
+<div id="m" role="status" aria-live="polite"></div>
+<script>
+var SB='https://oezgufzlzpqnlbksiyya.supabase.co/rest/v1/',KEY='sb_publishable_q_VZ7QTFFyAG3iN48SBJ-w_F-IugPwx';
+var $=function(i){return document.getElementById(i)};
+var MT=0;function msg(t){var m=$('m');m.textContent=t;m.className=t?'on':'';clearTimeout(MT);if(t)MT=setTimeout(function(){m.className=''},6000)}
+function H(p){var h={apikey:KEY,'Content-Type':'application/json'};if(p)h.Prefer=p;return h}
+function enc(s){return encodeURIComponent(s)}
+function q(u,m,b,p){return fetch(SB+u,{method:m||'GET',headers:H(p||(m?'return=minimal':'')),body:b?JSON.stringify(b):undefined}).then(function(r){if(!r.ok)throw r.status;return m&&m!='DELETE'?0:r.json().catch(function(){return[]})})}
+function cnt(t,g){return fetch(SB+t+'?grp=eq.'+enc(g)+'&select=id&limit=1',{headers:H('count=exact')}).then(function(r){var c=r.headers.get('content-range');return c?c.split('/')[1]:'?'}).catch(function(){return'?'})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function load(){var keep=$('sg').value;
+ q('groups?select=name,enabled&order=name').then(function(r){
+  var h='',o='';
+  r.forEach(function(x){h+='<label class="row"><input type="checkbox" class="sw" data-n="'+esc(x.name)+'"'+(x.enabled?' checked':'')+'><span class="nm">'+esc(x.name)+'</span><span class="st">'+(x.enabled?'Open':'Closed')+'</span><span class="ct" data-c="'+esc(x.name)+'"></span></label>';o+='<option>'+esc(x.name)+'</option>'});
+  $('g').innerHTML=h||'<div class="empty">No groups yet</div>';$('sg').innerHTML=o;if(keep)$('sg').value=keep;
+  [].forEach.call(document.querySelectorAll('input[data-n]'),function(c){c.onchange=function(){
+   q('groups?name=eq.'+enc(c.dataset.n),'PATCH',{enabled:c.checked}).then(function(){c.parentNode.querySelector('.st').textContent=c.checked?'Open':'Closed';msg(c.dataset.n+(c.checked?' opened':' closed'))}).catch(function(e){msg('error '+e);load()})}});
+  r.forEach(function(x){cnt('dishes',x.name).then(function(n){
+   var s=document.querySelector('span[data-c="'+x.name.replace(/"/g,'')+'"]');if(s)s.textContent=n+' waiting'})})
+ }).catch(function(e){msg('error '+e)})}
+$('rf').onclick=load;
+$('a').onclick=function(){var n=$('n').value.toLowerCase();
+ if(!/^[a-z0-9_-]{1,24}$/.test(n)){msg('a-z 0-9 - _ only, max 24');return}
+ q('groups','POST',{name:n,enabled:false}).then(function(){$('n').value='';load();msg(n+' added (closed)')}).catch(function(e){msg('error '+e)})};
+$('rg').onclick=function(){var g=$('sg').value;if(!g||!confirm('remove group '+g+' from the list? This also removes it from Card Sender.'))return;
+ q('groups?name=eq.'+enc(g),'DELETE').then(function(){load();msg(g+' removed')}).catch(function(e){msg('error '+e)})};
+
+function user(){var v=$('un').value.trim();if(v==='')return null;if(!/^\d{1,2}$/.test(v)){msg('student no.: 0-99');return false}return +v}
+function del(u){var g=$('sg').value;if(!g)return;
+ var what=u===null?'ALL waiting dishes':'waiting dishes of student '+u;
+ if(!confirm('DELETE '+what+' in group '+g+' ?\nThis cannot be undone.'))return;
+ q('dishes?grp=eq.'+enc(g)+(u===null?'':'&or=(from_user.eq.'+u+',to_user.eq.'+u+')')+'&select=id','DELETE',null,'return=representation')
+  .then(function(r){msg('deleted: '+r.length+' dishes');load()}).catch(function(e){msg('error '+e)})}
+$('dc').onclick=function(){del(null)};
+$('ud').onclick=function(){var u=user();if(u===false)return;if(u===null){msg('enter a student no.');return}del(u)};
+load();
+</script>
+</body></html>
