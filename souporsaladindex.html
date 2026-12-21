@@ -138,7 +138,7 @@ i{display:block;font-style:normal}
 #pot.hot .heat{opacity:1;transition:opacity 1.5s linear}
 .gcont,.pcont{position:absolute;left:1em;top:1em;width:10em;height:6em;z-index:1}
 .sp{position:absolute}
-.pcont{clip-path:polygon(-10.00% -80.00%,110.00% -80.00%,110.00% 23.78%,98.67% 23.78%,94.61% 32.49%,90.56% 35.82%,86.50% 38.19%,82.45% 40.02%,78.39% 41.48%,74.34% 42.65%,70.28% 43.59%,66.22% 44.32%,62.17% 44.87%,58.11% 45.26%,54.06% 45.49%,50.00% 45.57%,45.94% 45.49%,41.89% 45.26%,37.83% 44.87%,33.78% 44.32%,29.72% 43.59%,25.66% 42.65%,21.61% 41.48%,17.55% 40.02%,13.50% 38.19%,9.44% 35.82%,5.39% 32.49%,1.33% 23.78%,-10.00% 23.78%)}
+.pcont{clip-path:polygon(-500.00% -500.00%,600.00% -500.00%,600.00% 500.00%,101.00% 500.00%,101.00% 23.78%,98.67% 23.78%,94.61% 32.49%,90.56% 35.82%,86.50% 38.19%,82.45% 40.02%,78.39% 41.48%,74.34% 42.65%,70.28% 43.59%,66.22% 44.32%,62.17% 44.87%,58.11% 45.26%,54.06% 45.49%,50.00% 45.57%,45.94% 45.49%,41.89% 45.26%,37.83% 44.87%,33.78% 44.32%,29.72% 43.59%,25.66% 42.65%,21.61% 41.48%,17.55% 40.02%,13.50% 38.19%,9.44% 35.82%,5.39% 32.49%,1.33% 23.78%,-1.00% 23.78%,-1.00% 500.00%,-500.00% 500.00%)}
 .uts{position:absolute;left:6em;top:7.7em;width:0;height:0}
 .vsl .sv{position:absolute;inset:auto;left:-.6em;top:-7.6em;width:1.2em;height:7.6em;transform-origin:50% 100%;overflow:visible}
 .vsl .sv.a{transform:translate(-3.8em,-.3em) rotate(84deg)}
@@ -376,7 +376,7 @@ const ROWS=[[4.0,[3.4,5,6.6]],[3.4,[2.6,3.9,5.2,6.5,7.3]],[2.8,[2.2,3.5,4.8,6.1,
 const SLOTS=ROWS.flatMap(([y,xs])=>xs.map(x=>[x,y]));
 async function release(g,n,b,x,y){
  const v=rect(mode=='soup'?$('#pot .rim'):$('#sal .rimr')),px=x+b.width/2,py=y+b.height/2,cx=v.left+v.width/2,cy=v.top+v.height/2;
- const inside=px>v.left-v.width*.1&&px<v.right+v.width*.1&&py>v.top-v.height*1.6&&py<v.bottom+v.height*.6;
+ const inside=Math.hypot(x-b.left,y-b.top)<10||px>v.left-v.width*.1&&px<v.right+v.width*.1&&py>v.top-v.height*1.6&&py<v.bottom+v.height*.6;
  const cur=`translate(${x-b.left}px,${y-b.top}px) scale(1.15)`;
  if(!inside||!ready||tot()>=MAXN){await A(g,[{transform:cur,opacity:1},{transform:cur+' scale(.5)',opacity:0}],{duration:220});g.remove();return}
  pend++;
@@ -429,13 +429,18 @@ async function exitMode(){const kind=mode,v=$(kind=='soup'?'#pot':'#sal'),o=$(ki
 /* ingredients in the vessel blast out (CardSender cancel-box style) */
 function blast(){const cnt=$(mode=='soup'?'#pot .pcont':'#sal .gcont'),sp=[...cnt.querySelectorAll('.sp')],names=[];
  for(const n in cart)for(let i=0;i<cart[n];i++)names.push(n);
- const v=rect(mode=='soup'?$('#pot .rim'):$('#sal .rimr')),W=innerWidth,H=innerHeight;
- names.forEach((n,i)=>{const k=sp.findIndex(s=>s.dataset.n===n),el=k>=0?sp.splice(k,1)[0]:null,r=el?rect(el):{left:v.left+v.width/2-30,top:v.top+v.height/2-30,width:60,height:60};
-  if(el)el.style.visibility='hidden';
-  const g=h(`<div class="ghost" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:35">${spr(n)}</div>`);$('#drag').append(g);
-  const vx=(Math.random()-.5)*W*.9,pk=H*(.3+Math.random()*.35),r1=Math.random()*360-180,r2=r1+Math.random()*500-250;
-  const a=g.animate([{transform:'none',offset:0,easing:'ease-out'},{transform:`translate(${vx*.5}px,${-pk}px) rotate(${r1}deg)`,offset:.42,easing:'ease-in'},{transform:`translate(${vx}px,${H*.75}px) rotate(${r2}deg)`,offset:1}],{duration:1150,delay:i*35,fill:'both'});
-  a.onfinish=()=>g.remove()})}
+ const v=rect(mode=='soup'?$('#pot .rim'):$('#sal .rimr')),W=innerWidth,H=innerHeight,f=1/3;
+ /* thrown toward the screen -> drawn over the pot (top layer); thrown away -> drawn behind the pot (between stands and pot) */
+ const ghost=(n,l,t,w,hh,front)=>{const g=h(`<div class="ghost" style="left:${l}px;top:${t}px;width:${w}px;height:${hh}px;${front?'z-index:35':'position:fixed;z-index:5'}">${spr(n)}</div>`);(front?$('#drag'):$('#stage')).append(g);return g};
+ names.forEach((n,i)=>{const k=sp.findIndex(s=>s.dataset.n===n),el=k>=0?sp.splice(k,1)[0]:null,front=Math.random()<.5,
+  vx=(Math.random()-.5)*W*.9,pk=H*(.3+Math.random()*.35),r1=Math.random()*360-180,r2=r1+Math.random()*500-250;
+  if(el){/* rises inside the vessel (clipped by its front rim); once clear above it, continues as a ghost in the chosen layer */
+   const b=getComputedStyle(el).transform,bs=b=='none'?'':' '+b,r0=rect(el);
+   el.animate([{transform:b,offset:0,easing:'ease-out'},{transform:`translate(${vx*.5*f}px,${-pk*f}px) rotate(${r1}deg)${bs}`,offset:1}],{duration:480,delay:i*35,fill:'forwards'}).onfinish=()=>{
+    const q=rect(el),g=ghost(n,q.left+q.width/2-r0.width/2,q.top+q.height/2-r0.height/2,r0.width,r0.height,front);el.style.visibility='hidden';
+    g.animate([{transform:`rotate(${r1}deg)`},{transform:`translate(${vx*.5}px,${H*.75+pk}px) rotate(${r2}deg) scale(${front?1.7:.5})`}],{duration:670,easing:'ease-in'}).onfinish=()=>g.remove()};return}
+  const g=ghost(n,v.left+v.width/2-30,v.top+v.height/2-30,60,60,front);
+  g.animate([{transform:'none',offset:0,easing:'ease-out'},{transform:`translate(${vx*.5}px,${-pk}px) rotate(${r1}deg)`,offset:.42,easing:'ease-in'},{transform:`translate(${vx}px,${H*.75}px) rotate(${r2}deg) scale(${front?1.7:.5})`,offset:1}],{duration:1150,delay:i*35,fill:'both'}).onfinish=()=>g.remove()})}
 const cancel=async()=>{if(!ready)return;const k=Object.values(cart).reduce((a,b)=>a+b,0);
  /* the vessel stays put until the ingredients have blasted out */
  if(k){ready=false;UI.forEach(s=>$(s).classList.add('off'));snd('cancelbox.wav');blast();await wait(900+k*35)}
