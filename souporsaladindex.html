@@ -239,7 +239,7 @@ const S={ok:'OK',back:RB('戻','もど')+'る',sure:RB('番','ばん')+'は'+RB(
 const MAXN=40,MAXSPR=24,MAXDISH=20;
 const api=async(p,m='GET',b)=>{const r=await fetch(SB+p,{method:m,headers:{apikey:KEY,...(KEY.startsWith('eyJ')?{Authorization:'Bearer '+KEY}:{}),'Content-Type':'application/json',Prefer:'return=minimal'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw r.status+' '+(await r.text()).slice(0,200);return m=='GET'?r.json():0};
 const bad=e=>{let b=$('#bad');if(!b){b=h('<div id="bad" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#c8372d;color:#fff;font-size:2.4vh;padding:1vh 2vw;user-select:text"></div>');document.body.append(b)}b.textContent=String(e)};
-const snd=n=>{try{new Audio('audio/'+n).play().catch(()=>{})}catch(e){}}; /* only start.wav is used */
+const snd=n=>{try{new Audio('audio/'+n).play().catch(()=>{})}catch(e){}}; /* all audio lives in ./audio/ */
 /* tap-to-skip (as in CardSender): a tap more than 2.2s into the cooking sequence plays the rest 8x faster.
    SP = speed; vnow() = clock that runs SP times as fast, used by every wait and by the soup pour. */
 let SP=1,VT=0,VL=performance.now(),SQ=null; /* SQ: vnow() when cooking began, null when not cooking */
@@ -391,7 +391,7 @@ async function release(g,n,b,x,y){
  const dy=spEl?0:v.height*.25;
  const kf=[{transform:cur,opacity:1,offset:0},{transform:`translate(${tx}px,${ty-b.height*.9}px) scale(1) rotate(25deg)`,opacity:1,offset:.38},{transform:`translate(${tx}px,${ty+dy}px) scale(${s2}) rotate(${rot}deg)`,opacity:spEl?1:.9,offset:spEl?1:.85},{transform:`translate(${tx}px,${ty+dy}px) scale(${s2}) rotate(${rot}deg)`,opacity:spEl?1:0,offset:1}];
  await A(g,kf,{duration:450,easing:'ease-in'});g.remove();if(spEl)spEl.style.opacity=1;
- pend--;recAdd(n)}
+ pend--;snd('addtobox.wav');recAdd(n)}
 
 /* ---------- recipe ---------- */
 function recAdd(n){if(!cart[n]){cart[n]=0;order.push(n);const rw=h(`<div class="rw"><b>0</b><i class="rs">${spr(n)}</i></div>`);rw.dataset.n=n;$('#rgrid').append(rw)}
@@ -436,7 +436,10 @@ function blast(){const cnt=$(mode=='soup'?'#pot .pcont':'#sal .gcont'),sp=[...cn
   const vx=(Math.random()-.5)*W*.9,pk=H*(.3+Math.random()*.35),r1=Math.random()*360-180,r2=r1+Math.random()*500-250;
   const a=g.animate([{transform:'none',offset:0,easing:'ease-out'},{transform:`translate(${vx*.5}px,${-pk}px) rotate(${r1}deg)`,offset:.42,easing:'ease-in'},{transform:`translate(${vx}px,${H*.75}px) rotate(${r2}deg)`,offset:1}],{duration:1150,delay:i*35,fill:'both'});
   a.onfinish=()=>g.remove()})}
-const cancel=()=>{if(!ready)return;if(tot()>0)blast();exitMode()};
+const cancel=async()=>{if(!ready)return;const k=Object.values(cart).reduce((a,b)=>a+b,0);
+ /* the vessel stays put until the ingredients have blasted out */
+ if(k){ready=false;UI.forEach(s=>$(s).classList.add('off'));snd('cancelbox.wav');blast();await wait(900+k*35)}
+ exitMode()};
 
 /* ---------- send / cook ---------- */
 async function confirmSend(){if(!ready||$('#bOK').classList.contains('dis'))return;const n=rp.v();if(!(await ask(n,$('#bOK'),n+S.to)))return;
@@ -471,14 +474,14 @@ async function cookSoup(n,contents){
  await A(lid,[{transform:'translateY(-26em)'},{transform:'none'}],{duration:400,easing:'cubic-bezier(.5,0,1,.6)'});
  /* under the lid: ingredients cook down, stock takes on the blended color, pot heats */
  pot.style.setProperty('--broth',col);potLiq(pot,0,3);pot.classList.add('soupy');sps.forEach(e=>A(e,[{opacity:1},{opacity:0}],{duration:900,delay:100,easing:'ease-in'}));
- pot.classList.add('hot');
+ pot.classList.add('hot');snd('cook.wav');
  const sh=[];for(let i=0;i<=16;i++)sh.push({transform:i==0||i==16?'none':i%2?'translate(.25em,.12em)':'translate(-.25em,-.1em)'});
  await A(pi,sh,{duration:1000,easing:'linear',fill:'none'});await wait(250);
  await A(lid,[{transform:'none'},{transform:'translateY(-3em)'},{transform:'translate(9em,-34em) rotate(30deg)'}],{duration:500});
  lid.style.display='none';pot.classList.remove('hot');
  $('#strm').style.setProperty('--c',col);sbw.querySelector('.sbliq ellipse').style.fill=col;
  await pourSoup(pot,sp,liq);pot.classList.remove('soupy');await wait(400);pot.style.removeProperty('--broth');
- await A(sbw,[{transform:'none'},{transform:'translateX(45em)'}],{duration:450,easing:'ease-in'});
+ snd('sendoff.wav');await A(sbw,[{transform:'none'},{transform:'translateX(45em)'}],{duration:450,easing:'ease-in'});
  sendDish(n,'soup',contents)}
 
 /* a few large chunks per ingredient (cut by one or two random lines) - no tiny shards, no gaps */
@@ -517,6 +520,7 @@ async function cookSalad(n,contents){
  cs.forEach(c=>c.style.display='block');
  const own=sal.querySelector('.front'),front=h(`<div id="sfront">${glassFront()}</div>`);ST.append(front);own.style.visibility='hidden';
  await Promise.all(cs.map((c,k)=>{const [x,y]=orb(PH[k],0);return A(c,[{transform:pos(x,y-34,BS[k])},{transform:pos(x,y,BS[k])}],{duration:450,easing:'cubic-bezier(.5,0,1,.6)'})}));
+ snd('stir.wav');
  const tr=(dx,dy,r,s)=>`translate(${dx}em,${dy}em) rotate(${r}deg) scale(${s})`,srcs=[];
  sal.querySelectorAll('.sp').forEach(s=>{const r=rect(s);s.style.visibility='hidden';srcs.push({n:s.dataset.n,w:r.width/Up,h:r.height/Up,cx:(r.left+r.width/2-sr.left)/Up,cy:(r.top+r.height/2-sr.top)/Up})});
  const all=[];srcs.forEach(p=>chunks().forEach(c=>all.push([p,c])));all.sort(()=>Math.random()-.5);
@@ -535,6 +539,7 @@ async function cookSalad(n,contents){
  await wait(TT+150);
  front.remove();own.style.visibility='';
  cs.forEach((c,k)=>A(c,[{transform:pos(76+GX[k],46,B1[k])},{transform:pos(76+GX[k],-6,B1[k])}],{duration:400,easing:'ease-in'}));await wait(200);
+ snd('sendoff.wav');
  const sl=[{transform:'none'},{transform:'translateX(45em)'}],o={duration:450,easing:'ease-in'};A(fx,sl,o);A(sbf,sl,o);await A(sbw,sl,o);
  sendDish(n,'salad',contents)}
 
@@ -563,10 +568,11 @@ function sync(rows){const ids=new Set(rows.map(r=>r.id));
  DISH=DISH.filter(d=>ids.has(d.id)||(d.el.remove(),false)); /* deleted by admin, or pushed out by newer ones */
  const have=new Set(DISH.map(d=>d.id)),nw=rows.filter(r=>!have.has(r.id));
  nw.forEach(r=>{const d={id:r.id,k:r.kind,c:r.contents||{},f:r.from_user,s:freeSlot()};DISH.push(d);addDish(d,LOADED)});
+ if(LOADED&&nw.some(r=>r.id>TOP))snd('tableset.wav');rows.forEach(r=>TOP=Math.max(TOP,r.id)); /* new arrivals only */
  IDN=nw.length?0:IDN+1;LOADED=true}
 
 /* ---------- network: realtime + throttled polling ---------- */
-let RTOK=0,RTW=null,RTP=0,RTD=5000,RTH=0,IDN=0,LI=Date.now(),PN=0,LOADED=false;
+let RTOK=0,RTW=null,RTP=0,RTD=5000,RTH=0,IDN=0,LI=Date.now(),PN=0,LOADED=false,TOP=0;
 ['pointerdown','pointermove','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{const was=Date.now()-LI>30000;LI=Date.now();if(was){IDN=0;if(!document.hidden)poll()}},true));
 async function poll(){if(SQ!==null)return;const n=++PN;try{const r=await api(`dishes?grp=eq.${GROUP}&to_user=eq.${me}&order=id.desc&limit=${MAXDISH}&select=id,kind,contents,from_user`);if(SQ===null&&n===PN)sync(r.reverse())}catch(e){bad(e)}}
 const rtPoll=()=>{if(RTP)return;RTP=1;const t=()=>{if(document.hidden){setTimeout(t,3000);return}RTP=0;poll()};t()};
