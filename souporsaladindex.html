@@ -272,7 +272,7 @@ const blend=c=>{let r=0,g=0,b=0,t=0;for(const n in c){const k=c[n],v=RGB[n]||[12
 
 /* ---------- splash / gate / login (CardSender chrome) ---------- */
 let GOK=0,me=0;
-const TESTING=true; /* TESTING: group gate bypassed. Set false for production. */
+const TESTING=false; /* TESTING: group gate bypassed. Set false for production. */
 const gate=()=>TESTING?Promise.resolve():api('groups?name=eq.'+GROUP+'&select=enabled').then(r=>{if(!(r[0]&&r[0].enabled))throw 0});
 $('#sp').style.visibility='hidden';
 gate().then(()=>{GOK=1;const sp=$('#sp');if(sp)sp.style.visibility=''}).catch(e=>{const sp=$('#sp');if(sp)sp.remove();$('#app').innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:700 6vh sans-serif;text-align:center">'+(e===0?'いまは　つかえません':'つながりません')+'</div>'});
