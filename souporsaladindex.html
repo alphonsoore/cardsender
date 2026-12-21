@@ -407,7 +407,7 @@ async function enter(kind){if(mode)return;mode=kind;rp.sc.scrollTop=0;ready=fals
  ST.classList.add('mode');v.classList.remove('dim');v.classList.add('act');o.classList.add('dim');
  $('#rgrid').innerHTML='';
  if(kind=='soup'){sbw.innerHTML=woodBowlSVG('#6b5a3a')}else{sbw.innerHTML=whiteBack();sbf.innerHTML=whiteFront()}
- v.classList.add('fore');await wait(400);
+ snd('prepare.wav');v.classList.add('fore');await wait(400);
  sbw.style.display='block';if(kind=='salad')sbf.style.display='block';
  $('#rec').classList.remove('off');
  A($('#rec'),[{height:'0em'},{height:'26em'}],{duration:350,easing:'ease-out'});
