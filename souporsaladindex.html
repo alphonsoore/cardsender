@@ -223,12 +223,11 @@ i{display:block;font-style:normal}
    created_at timestamptz default now(),
    grp text not null, from_user int, to_user int,
    kind text, contents jsonb,
-   received boolean not null default false,
    grp_to text generated always as (grp || '_' || to_user) stored);
  alter table dishes enable row level security;
  create policy "anon all" on dishes for all to anon using (true) with check (true);
  alter publication supabase_realtime add table dishes;
- grant select, insert, update, delete on public.dishes to anon;
+ grant select, insert, delete on public.dishes to anon;
 */
 'use strict';
 const $=s=>document.querySelector(s),h=t=>{const d=document.createElement('div');d.innerHTML=t.trim();return d.firstElementChild};
@@ -353,7 +352,7 @@ async function main(){
  $('#pot').onclick=()=>enter('soup');$('#sal').onclick=()=>enter('salad');
  ST.addEventListener('pointerdown',dragStart);
  $('#bOK').onclick=confirmSend;$('#bNO').onclick=cancel;
- restoreDishes();rtOpen();setTimeout(loop,8000);poll();
+ rtOpen();setTimeout(loop,8000);poll();
 }
 
 /* ---------- stand items ---------- */
@@ -540,7 +539,7 @@ async function cookSalad(n,contents){
  sendDish(n,'salad',contents)}
 
 /* ---------- received dishes on the dining tables (two per table) ---------- */
-let DISH=[];const DK=()=>'sos_'+GROUP+'_'+me,saveD=()=>{try{localStorage.setItem(DK(),JSON.stringify(DISH.map(d=>({k:d.k,c:d.c,f:d.f}))))}catch(e){}};
+let DISH=[]; /* the database is the only store: the tables mirror this user's newest rows */
 const dishHTML=(d,fs)=>{const o=`<div class="mini" style="font-size:${fs}em">`;if(d.k=='soup')return o+woodBowlSVG(blend(d.c)||'#a87',1,d.f)+'</div>';
  /* salad: up to 12 ingredients (every kind at least once), each chopped, pieces scattered over the bowl */
  const names=Object.keys(d.c),max=Math.max(12,names.length),l=[];
@@ -560,13 +559,16 @@ function showDish(d){if($('#dp'))return;
  p.onclick=()=>p.remove();document.body.append(p);
  p.animate([{opacity:0},{opacity:1}],{duration:150})}
 const freeSlot=()=>{const u=new Set(DISH.map(d=>d.s));for(let i=0;i<SLOT_EL.length;i++)if(!u.has(i))return i;return 0};
-function receive(r){const d={k:r.kind,c:r.contents||{},f:r.from_user};if(DISH.length>=MAXDISH){const o=DISH.shift();o.el.remove()}d.s=freeSlot();DISH.push(d);addDish(d,true);saveD()}
-function restoreDishes(){let a=[];try{a=JSON.parse(localStorage.getItem(DK())||'[]')}catch(e){}DISH=a.slice(-MAXDISH);DISH.forEach((d,i)=>{d.s=i;addDish(d,false)})}
+function sync(rows){const ids=new Set(rows.map(r=>r.id));
+ DISH=DISH.filter(d=>ids.has(d.id)||(d.el.remove(),false)); /* deleted by admin, or pushed out by newer ones */
+ const have=new Set(DISH.map(d=>d.id)),nw=rows.filter(r=>!have.has(r.id));
+ nw.forEach(r=>{const d={id:r.id,k:r.kind,c:r.contents||{},f:r.from_user,s:freeSlot()};DISH.push(d);addDish(d,LOADED)});
+ IDN=nw.length?0:IDN+1;LOADED=true}
 
 /* ---------- network: realtime + throttled polling ---------- */
-let RTOK=0,RTW=null,RTP=0,RTD=5000,RTH=0,IDN=0,LI=Date.now();const seenId=new Set();
+let RTOK=0,RTW=null,RTP=0,RTD=5000,RTH=0,IDN=0,LI=Date.now(),PN=0,LOADED=false;
 ['pointerdown','pointermove','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{const was=Date.now()-LI>30000;LI=Date.now();if(was){IDN=0;if(!document.hidden)poll()}},true));
-async function poll(){if(SQ!==null)return;try{const r=await api(`dishes?grp=eq.${GROUP}&to_user=eq.${me}&received=is.false&order=id.asc&select=id,kind,contents,from_user`);if(SQ!==null)return;if(!r.length){IDN++;return}IDN=0;r.filter(d=>!seenId.has(d.id)).forEach(d=>{seenId.add(d.id);receive(d)});await api('dishes?id=in.('+r.map(d=>d.id).join(',')+')','PATCH',{received:true})}catch(e){bad(e)}}
+async function poll(){if(SQ!==null)return;const n=++PN;try{const r=await api(`dishes?grp=eq.${GROUP}&to_user=eq.${me}&order=id.desc&limit=${MAXDISH}&select=id,kind,contents,from_user`);if(SQ===null&&n===PN)sync(r.reverse())}catch(e){bad(e)}}
 const rtPoll=()=>{if(RTP)return;RTP=1;const t=()=>{if(document.hidden){setTimeout(t,3000);return}RTP=0;poll()};t()};
 const rtOpen=()=>{try{const w=new WebSocket(SB.replace('https://','wss://').replace('/rest/v1/','/realtime/v1/websocket')+'?apikey='+KEY+'&vsn=1.0.0');RTW=w;let rf=1;const tx=o=>{try{w.send(JSON.stringify(o))}catch(e){}};
  w.onopen=()=>{tx({topic:'realtime:sos'+GROUP+'_'+me,event:'phx_join',payload:{config:{postgres_changes:[{event:'INSERT',schema:'public',table:'dishes',filter:'grp_to=eq.'+GROUP+'_'+me}]}},ref:String(rf++)});clearInterval(RTH);RTH=setInterval(()=>tx({topic:'phoenix',event:'heartbeat',payload:{},ref:String(rf++)}),25000)};
