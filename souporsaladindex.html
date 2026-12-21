@@ -223,10 +223,12 @@ i{display:block;font-style:normal}
    created_at timestamptz default now(),
    grp text not null, from_user int, to_user int,
    kind text, contents jsonb,
+   received boolean not null default false,
    grp_to text generated always as (grp || '_' || to_user) stored);
  alter table dishes enable row level security;
  create policy "anon all" on dishes for all to anon using (true) with check (true);
  alter publication supabase_realtime add table dishes;
+ grant select, insert, update, delete on public.dishes to anon;
 */
 'use strict';
 const $=s=>document.querySelector(s),h=t=>{const d=document.createElement('div');d.innerHTML=t.trim();return d.firstElementChild};
@@ -247,7 +249,7 @@ const wait=ms=>new Promise(r=>{const end=vnow()+ms,f=()=>vnow()>=end?r():request
 const rate=()=>document.getAnimations().forEach(a=>{if(a.playbackRate!=SP&&a.effect.getComputedTiming().iterations!==Infinity)a.playbackRate=SP});
 const fast=()=>{if(SP>1){rate();requestAnimationFrame(fast)}};
 addEventListener('pointerdown',()=>{if(SQ!==null&&SP==1&&vnow()-SQ>2200){SP=8;fast()}},true);
-const skipEnd=()=>{vnow();SP=1;SQ=null;rate()};
+const skipEnd=()=>{vnow();SP=1;SQ=null;rate();rtPoll()};
 const A=(el,kf,o={})=>{const a=el.animate(kf,{fill:'forwards',easing:'ease-in-out',...o});return a.finished.catch(()=>{})};
 const rect=e=>e.getBoundingClientRect(),rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -564,7 +566,7 @@ function restoreDishes(){let a=[];try{a=JSON.parse(localStorage.getItem(DK())||'
 /* ---------- network: realtime + throttled polling ---------- */
 let RTOK=0,RTW=null,RTP=0,RTD=5000,RTH=0,IDN=0,LI=Date.now();const seenId=new Set();
 ['pointerdown','pointermove','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{const was=Date.now()-LI>30000;LI=Date.now();if(was){IDN=0;if(!document.hidden)poll()}},true));
-async function poll(){try{const r=await api(`dishes?grp=eq.${GROUP}&to_user=eq.${me}&order=id.asc&select=id,kind,contents,from_user`);if(!r.length){IDN++;return}IDN=0;r.filter(d=>!seenId.has(d.id)).forEach(d=>{seenId.add(d.id);receive(d)});await api('dishes?id=in.('+r.map(d=>d.id).join(',')+')','DELETE')}catch(e){bad(e)}}
+async function poll(){if(SQ!==null)return;try{const r=await api(`dishes?grp=eq.${GROUP}&to_user=eq.${me}&received=is.false&order=id.asc&select=id,kind,contents,from_user`);if(SQ!==null)return;if(!r.length){IDN++;return}IDN=0;r.filter(d=>!seenId.has(d.id)).forEach(d=>{seenId.add(d.id);receive(d)});await api('dishes?id=in.('+r.map(d=>d.id).join(',')+')','PATCH',{received:true})}catch(e){bad(e)}}
 const rtPoll=()=>{if(RTP)return;RTP=1;const t=()=>{if(document.hidden){setTimeout(t,3000);return}RTP=0;poll()};t()};
 const rtOpen=()=>{try{const w=new WebSocket(SB.replace('https://','wss://').replace('/rest/v1/','/realtime/v1/websocket')+'?apikey='+KEY+'&vsn=1.0.0');RTW=w;let rf=1;const tx=o=>{try{w.send(JSON.stringify(o))}catch(e){}};
  w.onopen=()=>{tx({topic:'realtime:sos'+GROUP+'_'+me,event:'phx_join',payload:{config:{postgres_changes:[{event:'INSERT',schema:'public',table:'dishes',filter:'grp_to=eq.'+GROUP+'_'+me}]}},ref:String(rf++)});clearInterval(RTH);RTH=setInterval(()=>tx({topic:'phoenix',event:'heartbeat',payload:{},ref:String(rf++)}),25000)};

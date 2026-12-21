@@ -58,9 +58,9 @@ button.d:hover{border-color:var(--danger)}
 <h2>Manage</h2>
 <div class="card">
 <div class="ctx"><label for="sg">Group</label><select id="sg"></select><button id="rf">Refresh counts</button></div>
-<div class="sec"><h3>Delete all waiting dishes</h3><p>Permanent. Dishes already received are stored on each student's device and are not affected.</p>
+<div class="sec"><h3>Delete all dishes</h3><p>Permanent. Removes waiting and received dishes from the database. Copies already on students' devices are not affected.</p>
 <div class="f"><button class="d" id="dc">All dishes</button></div></div>
-<div class="sec"><h3>One student</h3><p>Waiting dishes the student sent or is due to receive.</p>
+<div class="sec"><h3>One student</h3><p>All stored dishes the student sent or was sent.</p>
 <div class="f"><input type="text" id="un" maxlength="2" inputmode="numeric" placeholder="No." autocomplete="off"><button class="d" id="ud">Delete dishes</button></div></div>
 <div class="sec"><h3>Remove group from list</h3><p>Removes the list entry in both apps. Dishes, boxes and cards stay in the database.</p>
 <div class="f"><button class="d" id="rg">Remove group</button></div></div>
@@ -85,7 +85,7 @@ function load(){var keep=$('sg').value;
   [].forEach.call(document.querySelectorAll('input[data-n]'),function(c){c.onchange=function(){
    q('groups?name=eq.'+enc(c.dataset.n),'PATCH',{enabled:c.checked}).then(function(){c.parentNode.querySelector('.st').textContent=c.checked?'Open':'Closed';msg(c.dataset.n+(c.checked?' opened':' closed'))}).catch(function(e){msg('error '+e);load()})}});
   r.forEach(function(x){cnt('dishes',x.name).then(function(n){
-   var s=document.querySelector('span[data-c="'+x.name.replace(/"/g,'')+'"]');if(s)s.textContent=n+' waiting'})})
+   var s=document.querySelector('span[data-c="'+x.name.replace(/"/g,'')+'"]');if(s)s.textContent=n+' dishes'})})
  }).catch(function(e){msg('error '+e)})}
 $('rf').onclick=load;
 $('a').onclick=function(){var n=$('n').value.toLowerCase();
@@ -96,7 +96,7 @@ $('rg').onclick=function(){var g=$('sg').value;if(!g||!confirm('remove group '+g
 
 function user(){var v=$('un').value.trim();if(v==='')return null;if(!/^\d{1,2}$/.test(v)){msg('student no.: 0-99');return false}return +v}
 function del(u){var g=$('sg').value;if(!g)return;
- var what=u===null?'ALL waiting dishes':'waiting dishes of student '+u;
+ var what=u===null?'ALL dishes':'dishes of student '+u;
  if(!confirm('DELETE '+what+' in group '+g+' ?\nThis cannot be undone.'))return;
  q('dishes?grp=eq.'+enc(g)+(u===null?'':'&or=(from_user.eq.'+u+',to_user.eq.'+u+')')+'&select=id','DELETE',null,'return=representation')
   .then(function(r){msg('deleted: '+r.length+' dishes');load()}).catch(function(e){msg('error '+e)})}
