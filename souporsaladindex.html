@@ -169,6 +169,12 @@ i{display:block;font-style:normal}
 #bNO{left:calc(var(--u)*3);top:calc(var(--u)*36)}
 #fx{inset:0;z-index:8;pointer-events:none}
 .pc{position:absolute}.pc img,.pc .fl{position:absolute;inset:0;display:block}
+/* received dish popup */
+#dp{z-index:40;background:rgba(0,0,0,.6);gap:3vh;cursor:pointer}
+#dp .mini{position:relative;left:0;top:0;flex:none;font-size:min(5vw,4.2vh)}
+.dcard{background:#fffdf6;box-shadow:.8vh .8vh 0 rgba(0,0,0,.3);padding:2vh 3vh;max-width:94vw;min-width:40vh;font-size:var(--u)}
+.dgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:1vh 4vh;margin-top:1vh;max-width:80vh}
+.dgrid .rw{height:7vh;gap:1vh}.dgrid .rw b{font-size:4.5vh}.dgrid .rs{width:6vh;height:6vh}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <linearGradient id="gSteel" x1="0" x2="1"><stop offset="0" stop-color="#6f767c"/><stop offset=".14" stop-color="#bfc5ca"/><stop offset=".32" stop-color="#f1f3f4"/><stop offset=".55" stop-color="#b4bbc0"/><stop offset=".82" stop-color="#8a9298"/><stop offset="1" stop-color="#5b6268"/></linearGradient>
@@ -230,7 +236,15 @@ const MAXN=40,MAXSPR=24,MAXDISH=20;
 const api=async(p,m='GET',b)=>{const r=await fetch(SB+p,{method:m,headers:{apikey:KEY,...(KEY.startsWith('eyJ')?{Authorization:'Bearer '+KEY}:{}),'Content-Type':'application/json',Prefer:'return=minimal'},body:b?JSON.stringify(b):undefined});if(!r.ok)throw r.status+' '+(await r.text()).slice(0,200);return m=='GET'?r.json():0};
 const bad=e=>{let b=$('#bad');if(!b){b=h('<div id="bad" style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#c8372d;color:#fff;font-size:2.4vh;padding:1vh 2vw;user-select:text"></div>');document.body.append(b)}b.textContent=String(e)};
 const snd=n=>{try{new Audio('audio/'+n).play().catch(()=>{})}catch(e){}}; /* only start.wav is used */
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* tap-to-skip (as in CardSender): a tap more than 2.2s into the cooking sequence plays the rest 8x faster.
+   SP = speed; vnow() = clock that runs SP times as fast, used by every wait and by the soup pour. */
+let SP=1,VT=0,VL=performance.now(),SQ=null; /* SQ: vnow() when cooking began, null when not cooking */
+const vnow=()=>{const t=performance.now();VT+=(t-VL)*SP;VL=t;return VT};
+const wait=ms=>new Promise(r=>{const end=vnow()+ms,f=()=>vnow()>=end?r():requestAnimationFrame(f);f()});
+const rate=()=>document.getAnimations().forEach(a=>{if(a.playbackRate!=SP&&a.effect.getComputedTiming().iterations!==Infinity)a.playbackRate=SP});
+const fast=()=>{if(SP>1){rate();requestAnimationFrame(fast)}};
+addEventListener('pointerdown',()=>{if(SQ!==null&&SP==1&&vnow()-SQ>2200){SP=8;fast()}},true);
+const skipEnd=()=>{vnow();SP=1;SQ=null;rate()};
 const A=(el,kf,o={})=>{const a=el.animate(kf,{fill:'forwards',easing:'ease-in-out',...o});return a.finished.catch(()=>{})};
 const rect=e=>e.getBoundingClientRect(),rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -254,7 +268,7 @@ const blend=c=>{let r=0,g=0,b=0,t=0;for(const n in c){const k=c[n],v=RGB[n]||[12
 
 /* ---------- splash / gate / login (CardSender chrome) ---------- */
 let GOK=0,me=0;
-const TESTING=false; /* TESTING: group gate bypassed. Set false for production. */
+const TESTING=true; /* TESTING: group gate bypassed. Set false for production. */
 const gate=()=>TESTING?Promise.resolve():api('groups?name=eq.'+GROUP+'&select=enabled').then(r=>{if(!(r[0]&&r[0].enabled))throw 0});
 $('#sp').style.visibility='hidden';
 gate().then(()=>{GOK=1;const sp=$('#sp');if(sp)sp.style.visibility=''}).catch(e=>{const sp=$('#sp');if(sp)sp.remove();$('#app').innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#444;font:700 6vh sans-serif;text-align:center">'+(e===0?'いまは　つかえません':'つながりません')+'</div>'});
@@ -423,7 +437,7 @@ const cancel=()=>{if(!ready)return;if(tot()>0)blast();exitMode()};
 /* ---------- send / cook ---------- */
 async function confirmSend(){if(!ready||$('#bOK').classList.contains('dis'))return;const n=rp.v();if(!(await ask(n,$('#bOK'),n+S.to)))return;
  ready=false;UI.forEach(s=>$(s).classList.add('off'));
- const contents={...cart};if(mode=='soup')await cookSoup(n,contents);else await cookSalad(n,contents);await exitMode()}
+ const contents={...cart};SQ=vnow();if(mode=='soup')await cookSoup(n,contents);else await cookSalad(n,contents);await exitMode();skipEnd()}
 const sendDish=(n,kind,contents)=>api('dishes','POST',{grp:GROUP,from_user:me,to_user:n,kind,contents}).catch(bad);
 
 /* soup in the pot: one flat block, counter-rotated so its top stays level, hidden by the edge of the pot mouth (clip). L = level below the mouth centre */
@@ -431,7 +445,7 @@ const potLiq=(pot,th,L)=>{pot.querySelector('.plw').setAttribute('transform',`tr
 async function pourSoup(pot,sp,liq){
  const sm=t=>t*t*(3-2*t),T1=400,T2=3800;let t0=0,ts=0;
  pot.style.transition='filter .6s';pot.style.willChange='transform';liq.style.transform='translateY(13px)';liq.style.opacity=0;
- await new Promise(done=>{const step=now=>{
+ await new Promise(done=>{const step=()=>{const now=vnow();
   if(!t0)t0=now;const t=now-t0,q=sm(Math.min(1,t/T1)),tx=50.5+14*q,ty=16.6-5*q,e=Math.max(0,Math.min(1,(t-T1)/T2)),
    th=100*(e<.5?4*e*e*e:1-Math.pow(-2*e+2,3)/2),f=Math.max(0,Math.min(1,(th-4)/80)),R=th*Math.PI/180;
   pot.style.transform=`translate(${tx}em,${ty}em) scale(3) rotate(${th}deg)`;
@@ -515,7 +529,14 @@ const dishHTML=(d,fs)=>{const o=`<div class="mini" style="font-size:${fs}em">`;i
  return o+whiteBack()+sp+whiteFront(d.f)+'</div>'};
 function addDish(d,anim){const sl=SLOT_EL[d.s],el=h(`<div class="dsh">${dishHTML(d,+sl.dataset.fs)}</div>`);d.el=el;sl.append(el);
  if(anim)el.animate([{transform:'translateY(-5em) scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:450,easing:'cubic-bezier(.3,1.3,.5,1)'});
- el.onclick=async()=>{await A(el,[{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-1em) scale(.6)'}],{duration:250});el.remove();DISH=DISH.filter(x=>x!==d);saveD()}}
+ el.onclick=()=>showDish(d)}
+/* popup: the dish in big, its recipe underneath; tap anywhere to close (the dish stays on the table) */
+function showDish(d){if($('#dp'))return;
+ const p=h('<div id="dp" class="ov"><div class="dcard"><div class="rtt">RECIPE</div><div class="dgrid"></div></div></div>'),art=d.el.firstElementChild.cloneNode(true);
+ art.style.fontSize='';p.prepend(art);
+ for(const n in d.c)p.querySelector('.dgrid').append(h(`<div class="rw"><b>${+d.c[n]}</b><i class="rs">${spr(n)}</i></div>`));
+ p.onclick=()=>p.remove();document.body.append(p);
+ p.animate([{opacity:0},{opacity:1}],{duration:150})}
 const freeSlot=()=>{const u=new Set(DISH.map(d=>d.s));for(let i=0;i<SLOT_EL.length;i++)if(!u.has(i))return i;return 0};
 function receive(r){const d={k:r.kind,c:r.contents||{},f:r.from_user};if(DISH.length>=MAXDISH){const o=DISH.shift();o.el.remove()}d.s=freeSlot();DISH.push(d);addDish(d,true);saveD()}
 function restoreDishes(){let a=[];try{a=JSON.parse(localStorage.getItem(DK())||'[]')}catch(e){}DISH=a.slice(-MAXDISH);DISH.forEach((d,i)=>{d.s=i;addDish(d,false)})}
