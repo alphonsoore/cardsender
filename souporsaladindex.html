@@ -72,6 +72,8 @@ i{display:block;font-style:normal}
 .floor{top:10.5em;bottom:-100em;background:linear-gradient(135deg,rgba(110,75,35,.028) 25%,transparent 25%) -1.3em 0/2.6em 2.6em,linear-gradient(225deg,rgba(255,248,230,.06) 25%,transparent 25%) -1.3em 0/2.6em 2.6em,linear-gradient(315deg,rgba(110,75,35,.028) 25%,transparent 25%) 0 0/2.6em 2.6em,linear-gradient(45deg,rgba(255,248,230,.06) 25%,transparent 25%) 0 0/2.6em 2.6em,linear-gradient(#d3c4a2 0,#e0d3b4 100%)}
 .beam{top:-100em;height:103em;background:linear-gradient(#5c391d,#6d4626);box-shadow:0 .6em 0 rgba(0,0,0,.2)}
 #bg>.lmp{left:auto;right:auto}
+#lh{inset:0;z-index:2;pointer-events:none}
+.lh{position:absolute;display:block;top:2.2em;width:6em;height:6em;pointer-events:auto;cursor:pointer}
 .lmp{overflow:visible}
 /* tables */
 #line{inset:0;z-index:1}
@@ -258,14 +260,15 @@ const VG=[['corn','#f0cf3d'],['onion','#c98c5c'],['green pepper','#3f9b34'],['ca
 const url=n=>'images/'+encodeURIComponent(n)+'.png';
 /* brown mushroom = mushroom + ZWJ + brown square; used only if the system font renders it as one glyph */
 const zwjOK=(()=>{try{const c=document.createElement('canvas').getContext('2d');c.font='40px sans-serif';return c.measureText('\u{1F344}\u200D\u{1F7EB}').width<c.measureText('\u{1F344}').width*1.5}catch(e){return true}})();
-const EMO={apple:'🍎',orange:'🍊',banana:'🍌',melon:'🍈',peach:'🍑',cherry:'🍒',strawberry:'🍓',pineapple:'🍍','kiwi fruit':'🥝',corn:'🌽',onion:'🧅','green pepper':'🫑',cabbage:'🥬',mushroom:zwjOK?'\u{1F344}\u200D\u{1F7EB}':'🍄',potato:'🥔',tomato:'🍅',cucumber:'🥒',carrot:'🥕'};
+const EMO={apple:'🍎',orange:'🍊',banana:'🍌',melon:'🍈',peach:'🍑',cherry:'🍒',strawberry:'🍓',pineapple:'🍍','kiwi fruit':'🥝',corn:'🌽',onion:'🧅','green pepper':'🫑',cabbage:'🥬',mushroom:zwjOK?'\u{1F344}\u200D\u{1F7EB}':'🍄',potato:'🥔',tomato:'🍅',cucumber:'🥒',carrot:'🥕',cake:'🍰'};
 const BAD_={}; /* names whose image failed to load: shown as emoji instead */
 const emo=n=>`<span class="em">${EMO[n]||'❓'}</span>`;
 const fbk=e=>{BAD_[e.dataset.n]=1;e.outerHTML=emo(e.dataset.n)};
 const RGB={},ASP={};
 [...FR,...VG].forEach(([n,c])=>{RGB[n]=[1,3,5].map(i=>parseInt(c.substr(i,2),16));ASP[n]=1});
+RGB.cake=[232,196,120];ASP.cake=1; /* easter egg: images/cake.png, spawned by tapping the three lamps left to right */
 /* each image is fetched once (browser cache serves every copy); its average color is sampled once for the soup blend */
-const PRE=Promise.all([...FR,...VG].map(([n])=>new Promise(res=>{const i=new Image();i.onload=()=>{ASP[n]=i.naturalWidth/i.naturalHeight;try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(i,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let r=0,g=0,b=0,w=0;for(let k=0;k<d.length;k+=4){const a=d[k+3];r+=d[k]*a;g+=d[k+1]*a;b+=d[k+2]*a;w+=a}if(w>0)RGB[n]=[r/w,g/w,b/w]}catch(e){}res()};i.onerror=()=>{BAD_[n]=1;res()};i.src=url(n)})));
+const PRE=Promise.all([...FR,...VG,['cake']].map(([n])=>new Promise(res=>{const i=new Image();i.onload=()=>{ASP[n]=i.naturalWidth/i.naturalHeight;try{const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.drawImage(i,0,0,16,16);const d=x.getImageData(0,0,16,16).data;let r=0,g=0,b=0,w=0;for(let k=0;k<d.length;k+=4){const a=d[k+3];r+=d[k]*a;g+=d[k+1]*a;b+=d[k+2]*a;w+=a}if(w>0)RGB[n]=[r/w,g/w,b/w]}catch(e){}res()};i.onerror=()=>{BAD_[n]=1;res()};i.src=url(n)})));
 const spr=n=>BAD_[n]?emo(n):`<img src="${url(n)}" data-n="${n}" draggable="false" onerror="fbk(this)">`;
 const box=(n,S)=>{const a=ASP[n]||1;return[S*Math.min(1,a),S*Math.min(1,1/a)]};
 const blend=c=>{let r=0,g=0,b=0,t=0;for(const n in c){const k=c[n],v=RGB[n]||[128,128,128];r+=v[0]*k;g+=v[1]*k;b+=v[2]*k;t+=k}return t?`rgb(${r/t|0},${g/t|0},${b/t|0})`:null};
@@ -338,7 +341,7 @@ const tot=()=>Object.values(cart).reduce((a,b)=>a+b,0)+pend;
 
 async function main(){
  await PRE;
- $('#app').innerHTML=`<div id="stage">${bgHTML}<div id="line" class="dim">${roomHTML()}</div>${ctrHTML}${stand('sV',VG,24)}${stand('sF',FR,51.7)}${potHTML}${salHTML}
+ $('#app').innerHTML=`<div id="stage">${bgHTML}<div id="line" class="dim">${roomHTML()}</div>${ctrHTML}<div id="lh">${[14,50,86].map((x,i)=>`<i class="lh" data-i="${i}" style="left:${x-3}em"></i>`).join('')}</div>${stand('sV',VG,24)}${stand('sF',FR,51.7)}${potHTML}${salHTML}
  <div id="sbw"></div><div id="sbf"></div>
  <svg id="strm" viewBox="0 0 100 56.25"><path id="spath" d=""/></svg>
  <div id="ui"><div id="rec" class="off"><div class="rclip"><div class="rpage"><div class="rtt">RECIPE</div><div id="rgrid"></div></div></div><i class="rroll"></i></div><div id="rcv" class="off"></div>
@@ -351,7 +354,7 @@ async function main(){
  rp=mkPicker($('#rcv'),6.667,0,20,me!==0?me:null);rp.sc.addEventListener('scroll',chk);
  $('#pot').onclick=()=>enter('soup');$('#sal').onclick=()=>enter('salad');
  ST.addEventListener('pointerdown',dragStart);
- $('#bOK').onclick=confirmSend;$('#bNO').onclick=cancel;
+ $('#lh').onclick=lampTap;$('#bOK').onclick=confirmSend;$('#bNO').onclick=cancel;
  rtOpen();setTimeout(loop,8000);poll();
 }
 
@@ -394,6 +397,18 @@ async function release(g,n,b,x,y){
  pend--;snd('addtobox.wav');recAdd(n)}
 
 /* ---------- recipe ---------- */
+/* easter egg: lamps tapped left, middle, right (any other order resets) drop a cake into the open pot / bowl; every tap flickers its lamp */
+let LSEQ=0;
+function lampTap(e){const t=e.target.closest('.lh');if(!t)return;const i=+t.dataset.i,lm=document.querySelectorAll('#bg .lmp')[i];
+ if(lm)lm.animate([{opacity:1},{opacity:.3},{opacity:1},{opacity:.5},{opacity:1}],{duration:380});
+ LSEQ=i==LSEQ?LSEQ+1:i==0?1:0;if(LSEQ==3){LSEQ=0;dropItem('cake')}}
+async function dropItem(n){if(!mode||!ready||tot()>=MAXN)return;const cnt=$(mode=='soup'?'#pot .pcont':'#sal .gcont');pend++;
+ if(cnt.children.length<MAXSPR){let sx,sy,S2;
+  if(mode=='salad'){[sx,sy]=SLOTS[cnt.children.length%SLOTS.length];S2=2.4}
+  else{const a=rnd(0,6.28),rr=Math.sqrt(Math.random());sx=5+Math.cos(a)*rr*3.4;sy=1.7+Math.sin(a)*rr*.3;S2=1.7}
+  const [W,H]=box(n,S2),rot=rnd(-18,18),el=h(`<div class="sp" data-n="${n}" style="left:${sx-W/2}em;top:${sy-H/2}em;width:${W}em;height:${H}em;z-index:${Math.round(sy*10)};transform:rotate(${rot}deg)">${spr(n)}</div>`);cnt.append(el);
+  await A(el,[{transform:`translateY(-9em) rotate(${rot+140}deg) scale(1.5)`,opacity:0},{transform:`rotate(${rot}deg)`,opacity:1}],{duration:480,easing:'cubic-bezier(.4,0,.8,.6)',fill:'backwards'})}
+ pend--;snd('addtobox.wav');recAdd(n)}
 function recAdd(n){if(!cart[n]){cart[n]=0;order.push(n);const rw=h(`<div class="rw"><b>0</b><i class="rs">${spr(n)}</i></div>`);rw.dataset.n=n;$('#rgrid').append(rw)}
  cart[n]++;const rw=[...$('#rgrid').children].find(e=>e.dataset.n===n);rw.firstChild.textContent=cart[n];rw.animate([{transform:'scale(1.25)'},{transform:'none'}],{duration:220});chk()}
 const chk=()=>{const n=rp?rp.v():null,bad_=n==null||(n===me&&me!==0);$('#bOK').classList.toggle('dis',!tot()||bad_||!ready)};
